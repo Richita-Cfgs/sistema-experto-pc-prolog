@@ -1,0 +1,15 @@
+# macOS
+.DS_Store
+
+# SWI-Prolog
+*.wam
+*.state
+*.swp
+*~
+
+# Material del curso (PDFs de las conferencias)
+conf/
+
+# Editores
+.vscode/
+.idea/
