@@ -7,9 +7,6 @@
 *.swp
 *~
 
-# Material del curso (PDFs de las conferencias)
-conf/
-
 # Editores
 .vscode/
 .idea/

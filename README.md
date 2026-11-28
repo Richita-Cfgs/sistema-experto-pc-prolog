@@ -39,10 +39,9 @@ sistema-experto-pc-prolog/
 │   └── explicador.pl        # explicaciones
 ├── tests/
 │   └── pruebas.pl           # pruebas con plunit
-├── docs/
-│   ├── diseno.md
-│   └── ejemplo_sesion.md
-└── conf/                    # PDFs de las conferencias (ignorados)
+|── docs/
+    ├── diseno.md
+    └── ejemplo_sesion.md
 ```
 
 ## Pruebas
@@ -66,12 +65,3 @@ make test
 | 8 | Documentación de diseño y uso |
 | 9 | Informe final |
 
-## Contexto académico
-
-- Materia: Programación Declarativa
-- Profesor: Lic. Hiram Borbolla Hernández
-
-## Nota sobre `conf/`
-
-Los PDFs de las conferencias se guardan localmente en `conf/` y no se
-versionan.
