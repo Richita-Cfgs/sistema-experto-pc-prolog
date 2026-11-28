@@ -39,7 +39,7 @@ sistema-experto-pc-prolog/
 │   └── explicador.pl        # explicaciones
 ├── tests/
 │   └── pruebas.pl           # pruebas con plunit
-|── docs/
+└── docs/
     ├── diseno.md
     └── ejemplo_sesion.md
 ```
