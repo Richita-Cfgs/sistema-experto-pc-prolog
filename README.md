@@ -13,9 +13,9 @@ a diferencia de un sistema experto tradicional, explica su razonamiento:
 El motor está basado en el **metaintérprete vainilla** de la Conferencia 6,
 extendido para construir un árbol de prueba y un contexto de explicación.
 
-> **Estado:** en construcción. Este primer hito solo configura la estructura
-> del repositorio. El motor y la base de conocimiento se agregan en los
-> siguientes hitos.
+> **Estado:** en construcción. El metaintérprete vainilla ya está implementado
+> y probado sobre una base de conocimiento de juguete. Los siguientes hitos
+> agregan la base de conocimiento del dominio y las explicaciones.
 
 ## Requisitos
 
