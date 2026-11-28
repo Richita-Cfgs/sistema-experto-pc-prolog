@@ -1,0 +1,12 @@
+# macOS
+.DS_Store
+
+# SWI-Prolog
+*.wam
+*.state
+*.swp
+*~
+
+# Editores
+.vscode/
+.idea/
