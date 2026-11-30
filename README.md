@@ -13,9 +13,18 @@ a diferencia de un sistema experto tradicional, explica su razonamiento:
 El motor está basado en el **metaintérprete vainilla** de la Conferencia 6,
 extendido para construir un árbol de prueba y un contexto de explicación.
 
-> **Estado:** en construcción. El metaintérprete vainilla ya está implementado
-> y probado sobre una base de conocimiento de juguete. Los siguientes hitos
-> agregan la base de conocimiento del dominio y las explicaciones.
+## Estado del proyecto
+
+- [x] Estructura inicial del repositorio.
+- [x] Metaintérprete vainilla.
+- [ ] Base de conocimiento con cuatro diagnósticos.
+- [ ] Árbol de prueba y contexto de explicación.
+- [ ] Explicador (`explicar`, `por_que`, `pasos`).
+- [ ] Interfaz de consola.
+- [ ] Base de conocimiento completa (17 diagnósticos).
+- [ ] Cobertura de pruebas e invariantes.
+- [ ] Documentación de diseño y uso.
+- [ ] Informe final.
 
 ## Requisitos
 
@@ -49,19 +58,4 @@ sistema-experto-pc-prolog/
 ```bash
 make test
 ```
-
-## Hoja de ruta
-
-| Hito | Contenido |
-|---|---|
-| 0 | Estructura inicial del repositorio |
-| 1 | Metaintérprete vainilla |
-| 2 | Primeros 4 diagnósticos y preguntas interactivas |
-| 3 | Árbol de prueba y contexto de explicación |
-| 4 | Explicador (`explicar`, `por_que`, `pasos`) |
-| 5 | Interfaz de consola |
-| 6 | Base de conocimiento completa (17 diagnósticos) |
-| 7 | Cobertura de pruebas e invariantes |
-| 8 | Documentación de diseño y uso |
-| 9 | Informe final |
 
