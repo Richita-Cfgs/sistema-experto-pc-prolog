@@ -17,7 +17,7 @@ extendido para construir un árbol de prueba y un contexto de explicación.
 
 - [x] Estructura inicial del repositorio.
 - [x] Metaintérprete vainilla.
-- [ ] Base de conocimiento con cuatro diagnósticos.
+- [x] Base de conocimiento con cuatro diagnósticos.
 - [ ] Árbol de prueba y contexto de explicación.
 - [ ] Explicador (`explicar`, `por_que`, `pasos`).
 - [ ] Interfaz de consola.
