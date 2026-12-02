@@ -6,14 +6,17 @@
 %%
 %% Cobertura:
 %%   - metaintérprete vainilla;
-%%   - preguntas al usuario y caché de respuestas.
+%%   - preguntas al usuario y caché de respuestas;
+%%   - base de conocimiento con cuatro diagnósticos.
 %% =====================================================================
 
 :- use_module(library(plunit)).
 
 :- prolog_load_context(directory, Directorio),
    atomic_list_concat([Directorio, '/../src/metainterprete.pl'], Motor),
-   ensure_loaded(Motor).
+   ensure_loaded(Motor),
+   atomic_list_concat([Directorio, '/../src/conocimiento.pl'], Conocimiento),
+   ensure_loaded(Conocimiento).
 
 %% ---------------------------------------------------------------------
 %% Base de conocimiento de juguete
@@ -29,8 +32,6 @@ padre(ana, luis).
 abuelo(X, Z) :-
     padre(X, Y),
     padre(Y, Z).
-
-pregunta(prueba_simple, '¿La respuesta de prueba es afirmativa?').
 
 %% ---------------------------------------------------------------------
 %% Entrada simulada
@@ -86,38 +87,38 @@ test(builtin_falso, [fail]) :-
 %% --- Preguntas al usuario --------------------------------------------
 
 test(pregunta_afirmativa, [setup(reiniciar), cleanup(reiniciar)]) :-
-    fijar_respuesta(prueba_simple, si),
-    metaV(preguntar(prueba_simple)).
+    fijar_respuesta(pc_no_enciende, si),
+    metaV(preguntar(pc_no_enciende)).
 
 test(pregunta_negativa, [setup(reiniciar), cleanup(reiniciar), fail]) :-
-    fijar_respuesta(prueba_simple, no),
-    metaV(preguntar(prueba_simple)).
+    fijar_respuesta(pc_no_enciende, no),
+    metaV(preguntar(pc_no_enciende)).
 
 test(pregunta_no_se, [setup(reiniciar), cleanup(reiniciar), fail]) :-
-    fijar_respuesta(prueba_simple, no_se),
-    metaV(preguntar(prueba_simple)).
+    fijar_respuesta(pc_no_enciende, no_se),
+    metaV(preguntar(pc_no_enciende)).
 
 test(respuesta_se_guarda,
       [setup(preparar_entrada("si\n")), cleanup(restaurar_entrada)]) :-
-    with_output_to(string(_), metaV(preguntar(prueba_simple))),
-    respuesta(prueba_simple, si).
+    with_output_to(string(_), metaV(preguntar(pc_no_enciende))),
+    respuesta(pc_no_enciende, si).
 
 test(respuesta_no_se_repite,
       [setup(preparar_entrada("si\n")), cleanup(restaurar_entrada)]) :-
-    with_output_to(string(_), metaV(preguntar(prueba_simple))),
-    with_output_to(string(_), metaV(preguntar(prueba_simple))).
+    with_output_to(string(_), metaV(preguntar(pc_no_enciende))),
+    with_output_to(string(_), metaV(preguntar(pc_no_enciende))).
 
 test(respuesta_unica,
       [setup(preparar_entrada("si\n")), cleanup(restaurar_entrada)]) :-
-    with_output_to(string(_), metaV(preguntar(prueba_simple))),
-    findall(Respuesta, respuesta(prueba_simple, Respuesta), [Unica]),
+    with_output_to(string(_), metaV(preguntar(pc_no_enciende))),
+    findall(Respuesta, respuesta(pc_no_enciende, Respuesta), [Unica]),
     Unica == si.
 
 test(reiniciar_limpia_respuestas, [setup(reiniciar), cleanup(reiniciar)]) :-
-    fijar_respuesta(prueba_simple, si),
-    metaV(preguntar(prueba_simple)),
+    fijar_respuesta(pc_no_enciende, si),
+    metaV(preguntar(pc_no_enciende)),
     reiniciar,
-    \+ respuesta(prueba_simple, _).
+    \+ respuesta(pc_no_enciende, _).
 
 test(pregunta_sin_texto,
       [setup(reiniciar), cleanup(reiniciar),
@@ -126,11 +127,11 @@ test(pregunta_sin_texto,
 
 test(entrada_interactiva,
       [setup(preparar_entrada("si\n")), cleanup(restaurar_entrada)]) :-
-    with_output_to(string(_), metaV(preguntar(prueba_simple))).
+    with_output_to(string(_), metaV(preguntar(pc_no_enciende))).
 
 test(entrada_no_reconocida,
       [setup(preparar_entrada("quiza\nsi\n")), cleanup(restaurar_entrada)]) :-
-    with_output_to(string(_), metaV(preguntar(prueba_simple))).
+    with_output_to(string(_), metaV(preguntar(pc_no_enciende))).
 
 %% --- Normalización de la respuesta -----------------------------------
 
@@ -145,5 +146,87 @@ test(normaliza_con_punto_final) :-
 
 test(normaliza_desconocida, [fail]) :-
     normalizar_respuesta('quiza', _).
+
+%% --- Base de conocimiento del dominio --------------------------------
+
+test(diagnostico_fuente, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(pc_no_enciende, si),
+    fijar_respuesta(led_placa_apagado, si),
+    fijar_respuesta(fuente_sustituta_ok, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == fuente_defectuosa.
+
+test(diagnostico_ram, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(enciende_sin_video, si),
+    fijar_respuesta(pitidos_memoria, si),
+    fijar_respuesta(otro_modulo_ram_ok, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == ram_defectuosa.
+
+test(diagnostico_ram_reasentada, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(enciende_sin_video, si),
+    fijar_respuesta(ram_reasentada_ok, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == ram_defectuosa.
+
+test(diagnostico_sobrecalentamiento, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(se_reinicia_solo, si),
+    fijar_respuesta(temperatura_alta, si),
+    fijar_respuesta(limpieza_termica_ok, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == sobrecalentamiento.
+
+test(diagnostico_sobrecalentamiento_ventilador,
+     [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(se_reinicia_solo, si),
+    fijar_respuesta(ventilador_obstruido, si),
+    fijar_respuesta(limpieza_termica_ok, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == sobrecalentamiento.
+
+test(diagnostico_red_wifi, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(sin_red, si),
+    fijar_respuesta(otros_dispositivos_red_ok, si),
+    fijar_respuesta(cable_ethernet_ok, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == red_wifi.
+
+test(sin_diagnostico, [setup(reiniciar), cleanup(reiniciar), fail]) :-
+    responder_todo(no),
+    metaV(diagnostico(_)).
+
+test(preguntar_fuera_del_metainterprete,
+     [throws(error(preguntar_fuera_del_metainterprete, preguntar/1))]) :-
+    preguntar(pc_no_enciende).
+
+test(preguntas_definidas) :-
+    forall(( clause(sintoma(_), CuerpoSintoma),
+             sub_term(preguntar(Sintoma), CuerpoSintoma),
+             ground(Sintoma)
+           ),
+           pregunta(Sintoma, _)),
+    forall(( clause(prueba(_), CuerpoPrueba),
+             sub_term(preguntar(Prueba), CuerpoPrueba),
+             ground(Prueba)
+           ),
+           pregunta(Prueba, _)).
+
+test(etiquetas_definidas) :-
+    forall(( clause(diagnostico(Falla), _),
+             ground(Falla)
+           ),
+           etiqueta(Falla, _)).
+
+test(recomendaciones_definidas) :-
+    forall(( clause(diagnostico(Falla), _),
+             ground(Falla)
+           ),
+           recomendacion(Falla, _)).
 
 :- end_tests(diagnopc).
