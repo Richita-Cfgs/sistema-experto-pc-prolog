@@ -15,7 +15,8 @@
 %%   - preguntar/1 es interceptado para preguntar al usuario y guardar
 %%     la respuesta en caché;
 %%   - se construye un árbol de prueba con la rama exitosa;
-%%   - se propaga el contexto de la regla y de la condición evaluada.
+%%   - se registra el contexto de cada pregunta para poder explicar
+%%     en qué regla y en qué condición se hizo.
 %%
 %% Limitaciones deliberadas:
 %%   - No reinterpreta !/0, \+/1, ;/2, ->/2 ni call/1 dentro de los
@@ -31,6 +32,9 @@
 %% ---------------------------------------------------------------------
 
 :- dynamic respuesta/2.          % respuesta(Pregunta, si | no | no_se)
+:- dynamic pregunta_hecha/3.     % pregunta_hecha(Pregunta, Respuesta, Contexto)
+:- dynamic ultima_explicacion/1. % árbol de la última consulta exitosa
+:- dynamic ultimo_diagnostico/1. % diagnóstico de la última consulta exitosa
 
 %% ---------------------------------------------------------------------
 %% Metaintérprete
@@ -118,14 +122,20 @@ conjuncion_lista(Objetivo, [Objetivo]).
 %% hacer_pregunta(+Pregunta, +Contexto, -Respuesta)
 %
 %  Devuelve la respuesta del usuario para Pregunta. Si la pregunta ya
-%  fue contestada, reutiliza la respuesta cacheada.
+%  fue contestada, reutiliza la respuesta cacheada. Registra la primera
+%  vez que se hizo, junto con su contexto.
 
-hacer_pregunta(Pregunta, _Contexto, Respuesta) :-
-    (   respuesta(Pregunta, Respuesta)
-    ->  true
+hacer_pregunta(Pregunta, Contexto, Respuesta) :-
+    (   respuesta(Pregunta, RespuestaGuardada)
+    ->  Respuesta = RespuestaGuardada,
+        (   pregunta_hecha(Pregunta, _, _)
+        ->  true
+        ;   assertz(pregunta_hecha(Pregunta, Respuesta, Contexto))
+        )
     ;   pregunta(Pregunta, Texto)
     ->  leer_respuesta(Texto, Respuesta),
-        assertz(respuesta(Pregunta, Respuesta))
+        assertz(respuesta(Pregunta, Respuesta)),
+        assertz(pregunta_hecha(Pregunta, Respuesta, Contexto))
     ;   throw(error(existencia_error(pregunta, Pregunta), metaV/3))
     ).
 
@@ -216,9 +226,22 @@ fijar_respuesta(Pregunta, Respuesta) :-
 responder_todo(Respuesta) :-
     forall(pregunta(Pregunta, _), fijar_respuesta(Pregunta, Respuesta)).
 
+%% guardar_resultado(+Diagnostico, +Arbol)
+%
+%  Guarda el diagnóstico y el árbol de la última consulta exitosa.
+
+guardar_resultado(Diagnostico, Arbol) :-
+    retractall(ultimo_diagnostico(_)),
+    retractall(ultima_explicacion(_)),
+    assertz(ultimo_diagnostico(Diagnostico)),
+    assertz(ultima_explicacion(Arbol)).
+
 %% reiniciar
 %
-%  Limpia las respuestas de la sesión.
+%  Limpia el estado de la sesión.
 
 reiniciar :-
-    retractall(respuesta(_, _)).
+    retractall(respuesta(_, _)),
+    retractall(pregunta_hecha(_, _, _)),
+    retractall(ultima_explicacion(_)),
+    retractall(ultimo_diagnostico(_)).
