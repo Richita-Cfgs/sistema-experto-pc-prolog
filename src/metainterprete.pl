@@ -11,10 +11,11 @@
 %%       call(Obj).
 %%   metaV(Obj) :- clause(Obj, Cuerpo), metaV(Cuerpo).
 %%
-%% Extensión: el meta-objetivo preguntar/1 es interceptado
-%% por el metaintérprete. El sistema pregunta al usuario, guarda la
-%% respuesta y la reutiliza, de modo que nunca se hace la misma
-%% pregunta dos veces.
+%% Extensiones:
+%%   - preguntar/1 es interceptado para preguntar al usuario y guardar
+%%     la respuesta en caché;
+%%   - se construye un árbol de prueba con la rama exitosa;
+%%   - se propaga el contexto de la regla y de la condición evaluada.
 %%
 %% Limitaciones deliberadas:
 %%   - No reinterpreta !/0, \+/1, ;/2, ->/2 ni call/1 dentro de los
@@ -29,7 +30,7 @@
 %% Estado de la sesión
 %% ---------------------------------------------------------------------
 
-:- dynamic respuesta/2.   % respuesta(Pregunta, si | no | no_se)
+:- dynamic respuesta/2.          % respuesta(Pregunta, si | no | no_se)
 
 %% ---------------------------------------------------------------------
 %% Metaintérprete
@@ -37,48 +38,95 @@
 
 %% metaV(+Objetivo)
 %
-%  Demuestra Objetivo usando las cláusulas del programa cargado.
-%  El objetivo puede ser un hecho, una regla, una conjunción o una
-%  pregunta al usuario.
-
-metaV((Objetivo1, Objetivo2)) :- !,
-    metaV(Objetivo1),
-    metaV(Objetivo2).
-
-metaV(preguntar(Pregunta)) :- !,
-    (   ground(Pregunta)
-    ->  true
-    ;   throw(error(instantiation_error, metaV/1))
-    ),
-    hacer_pregunta(Pregunta, Respuesta),
-    Respuesta == si.
+%  Punto de entrada compatible con el metaintérprete vainilla. Descarta
+%  el árbol y el contexto.
 
 metaV(Objetivo) :-
+    metaV(Objetivo, [], _Arbol).
+
+%% metaV(+Objetivo, +Contexto, -Arbol)
+%
+%  Demuestra Objetivo y construye su árbol de prueba.
+%
+%  Contexto: lista de marcos marco(Regla, Cuerpo, Indice, Total).
+%  Arbol:    regla(Objetivo, Cuerpo, Hijos) | hecho(Objetivo)
+%            | builtin(Objetivo) | respuesta(Pregunta, Respuesta)
+%            | conj(ArbolA, ArbolB) | true
+
+metaV(true, _, true) :- !.
+
+metaV((Objetivo1, Objetivo2), Contexto, conj(Arbol1, Arbol2)) :- !,
+    metaV(Objetivo1, Contexto, Arbol1),
+    metaV(Objetivo2, Contexto, Arbol2).
+
+metaV(preguntar(Pregunta), Contexto, respuesta(Pregunta, Respuesta)) :- !,
+    (   ground(Pregunta)
+    ->  true
+    ;   throw(error(instantiation_error, metaV/3))
+    ),
+    hacer_pregunta(Pregunta, Contexto, Respuesta),
+    Respuesta == si.
+
+metaV(Objetivo, _, builtin(Objetivo)) :-
     functor(Objetivo, Predicado, Aridad),
     functor(ObjetivoN, Predicado, Aridad),
     predicate_property(ObjetivoN, built_in), !,
     call(Objetivo).
 
-metaV(Objetivo) :-
+metaV(Objetivo, Contexto, regla(Objetivo, Cuerpo, Hijos)) :-
     clause(Objetivo, Cuerpo),
-    metaV(Cuerpo).
+    Cuerpo \== true,
+    conjuncion_lista(Cuerpo, Lista),
+    length(Lista, Total),
+    metaV_lista(Lista, 1, Total, Objetivo, Cuerpo, Contexto, Hijos).
+
+metaV(Objetivo, _, hecho(Objetivo)) :-
+    clause(Objetivo, true).
+
+%% metaV_lista(+Objetivos, +Indice, +Total, +Regla, +Cuerpo, +Contexto,
+%%            -Arboles)
+%
+%  Evalúa las condiciones de una regla con el marco correspondiente.
+
+metaV_lista([], _, _, _, _, _, []).
+
+metaV_lista([Objetivo | Resto], Indice, Total, Regla, Cuerpo, Contexto,
+            [Arbol | Arboles]) :-
+    metaV(Objetivo,
+          [marco(Regla, Cuerpo, Indice, Total) | Contexto],
+          Arbol),
+    Indice1 is Indice + 1,
+    metaV_lista(Resto, Indice1, Total, Regla, Cuerpo, Contexto, Arboles).
+
+%% conjuncion_lista(+Cuerpo, -Lista)
+%
+%  Convierte una conjunción en una lista de objetivos.
+
+conjuncion_lista((Objetivo1, Objetivo2), Lista) :- !,
+    conjuncion_lista(Objetivo1, Lista1),
+    conjuncion_lista(Objetivo2, Lista2),
+    append(Lista1, Lista2, Lista).
+
+conjuncion_lista(true, []) :- !.
+
+conjuncion_lista(Objetivo, [Objetivo]).
 
 %% ---------------------------------------------------------------------
 %% Preguntas al usuario
 %% ---------------------------------------------------------------------
 
-%% hacer_pregunta(+Pregunta, -Respuesta)
+%% hacer_pregunta(+Pregunta, +Contexto, -Respuesta)
 %
 %  Devuelve la respuesta del usuario para Pregunta. Si la pregunta ya
 %  fue contestada, reutiliza la respuesta cacheada.
 
-hacer_pregunta(Pregunta, Respuesta) :-
+hacer_pregunta(Pregunta, _Contexto, Respuesta) :-
     (   respuesta(Pregunta, Respuesta)
     ->  true
     ;   pregunta(Pregunta, Texto)
     ->  leer_respuesta(Texto, Respuesta),
         assertz(respuesta(Pregunta, Respuesta))
-    ;   throw(error(existencia_error(pregunta, Pregunta), metaV/1))
+    ;   throw(error(existencia_error(pregunta, Pregunta), metaV/3))
     ).
 
 %% ---------------------------------------------------------------------
