@@ -8,6 +8,7 @@
 %%   - metaintérprete vainilla;
 %%   - preguntas al usuario y caché de respuestas;
 %%   - árbol de prueba y contexto de las preguntas;
+%%   - explicaciones del árbol de prueba;
 %%   - base de conocimiento con cuatro diagnósticos.
 %% =====================================================================
 
@@ -17,7 +18,9 @@
    atomic_list_concat([Directorio, '/../src/metainterprete.pl'], Motor),
    ensure_loaded(Motor),
    atomic_list_concat([Directorio, '/../src/conocimiento.pl'], Conocimiento),
-   ensure_loaded(Conocimiento).
+   ensure_loaded(Conocimiento),
+   atomic_list_concat([Directorio, '/../src/explicador.pl'], Explicador),
+   ensure_loaded(Explicador).
 
 %% ---------------------------------------------------------------------
 %% Base de conocimiento de juguete
@@ -59,6 +62,32 @@ restaurar_entrada :-
     ;   true
     ),
     reiniciar.
+
+%% ---------------------------------------------------------------------
+%% Consulta de ejemplo
+%%
+%% Ejecuta una consulta que concluye fuente_defectuosa y guarda el
+%% resultado, para usar en las pruebas de las explicaciones.
+%% ---------------------------------------------------------------------
+
+consultar_fuente(Arbol) :-
+    reiniciar,
+    responder_todo(no),
+    fijar_respuesta(pc_no_enciende, si),
+    fijar_respuesta(led_placa_apagado, si),
+    fijar_respuesta(fuente_sustituta_ok, si),
+    once(metaV(diagnostico(Falla), [], Arbol)),
+    Falla == fuente_defectuosa,
+    guardar_resultado(Falla, Arbol).
+
+%% ---------------------------------------------------------------------
+%% Verificación de texto
+%%
+%% Verdadero si Frase aparece dentro de Texto.
+%% ---------------------------------------------------------------------
+
+contiene(Texto, Frase) :-
+    once(sub_string(Texto, _, _, _, Frase)).
 
 :- begin_tests(diagnopc).
 
@@ -321,5 +350,46 @@ test(recomendaciones_definidas) :-
              ground(Falla)
            ),
            recomendacion(Falla, _)).
+
+%% --- Explicaciones ----------------------------------------------------
+
+test(explicar_sin_consulta_previa, [setup(reiniciar), cleanup(reiniciar)]) :-
+    with_output_to(string(Texto), explicar),
+    contiene(Texto, "Todavía no hay una consulta exitosa").
+
+test(explicar_muestra_la_conclusion, [setup(consultar_fuente(_)), cleanup(reiniciar)]) :-
+    with_output_to(string(Texto), explicar),
+    contiene(Texto, "CÓMO LLEGUÉ A LA CONCLUSIÓN"),
+    contiene(Texto, "fuente_defectuosa"),
+    contiene(Texto, "Fuente de alimentación defectuosa").
+
+test(explicar_muestra_las_preguntas, [setup(consultar_fuente(_)), cleanup(reiniciar)]) :-
+    with_output_to(string(Texto), explicar),
+    contiene(Texto,
+             "¿La PC no enciende al presionar el botón de encendido?"),
+    contiene(Texto, "Respuesta: si").
+
+test(explicar_subarbol_de_una_pregunta,
+     [setup(consultar_fuente(_)), cleanup(reiniciar)]) :-
+    with_output_to(string(Texto), explicar(preguntar(pc_no_enciende))),
+    contiene(Texto, "EXPLICACIÓN DE"),
+    contiene(Texto, "Respuesta: si").
+
+test(explicar_subarbol_del_diagnostico,
+     [setup(consultar_fuente(_)), cleanup(reiniciar)]) :-
+    with_output_to(string(Texto), explicar(diagnostico(fuente_defectuosa))),
+    contiene(Texto, "EXPLICACIÓN DE"),
+    contiene(Texto, "prueba(fuente_sustituta_ok)").
+
+test(explicar_objetivo_inexistente,
+     [setup(consultar_fuente(_)), cleanup(reiniciar)]) :-
+    with_output_to(string(Texto), explicar(no_existe(x))),
+    contiene(Texto, "No se encontró").
+
+test(subarbol_encuentra_la_respuesta,
+     [setup(consultar_fuente(_)), cleanup(reiniciar)]) :-
+    ultima_explicacion(Arbol),
+    once(subarbol(Arbol, preguntar(pc_no_enciende),
+                  respuesta(pc_no_enciende, si))).
 
 :- end_tests(diagnopc).
