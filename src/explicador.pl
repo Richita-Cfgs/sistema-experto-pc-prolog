@@ -1,11 +1,13 @@
 %% =====================================================================
 %% Módulo de explicaciones
 %%
-%% Responde, a partir del árbol de prueba y del diagnóstico guardados
-%% por el metaintérprete:
+%% Responde, a partir del árbol de prueba, del contexto de las
+%% preguntas y del diagnóstico guardados por el metaintérprete:
 %%
 %%   - ¿cómo llegaste a esa conclusión?   -> explicar/0, explicar/1
 %%   - ¿qué pasos seguiste?               -> pasos/0
+%%   - ¿por qué se preguntó X?            -> por_que/1, por_que_ultima/0
+%%   - ¿qué preguntas me hiciste?         -> preguntas_hechas/0
 %%
 %% El árbol de prueba es el término que construye metaV/3. Cada nodo
 %% se presenta en función de su tipo:
@@ -161,6 +163,141 @@ pasos_hijos([], Numero, Numero).
 pasos_hijos([Hijo | Hijos], Numero, Siguiente) :-
     pasos_aux(Hijo, Numero, Numero0),
     pasos_hijos(Hijos, Numero0, Siguiente).
+
+%% ---------------------------------------------------------------------
+%% ¿Por qué se preguntó algo?
+%%
+%% El contexto de una pregunta es la lista de marcos que el
+%% metaintérprete registró cuando la hizo:
+%%
+%%   marco(Regla, Cuerpo, Indice, Total)
+%%
+%% Cada marco dice en qué condición, de qué regla, se estaba
+%% evaluando. La lista, leída de arriba hacia abajo, forma la cadena
+%% de objetivos que llega hasta la consulta principal.
+%% ---------------------------------------------------------------------
+
+%% por_que(+Entrada)
+%
+%  Explica por qué se preguntó Entrada, que puede ser el
+%  identificador de la pregunta o su texto exacto.
+
+por_que(Entrada) :-
+    (   resolver_pregunta(Entrada, Id, Respuesta, Contexto)
+    ->  linea,
+        format('~nPOR QUÉ SE PREGUNTÓ~n', []),
+        linea,
+        (   pregunta(Id, Texto)
+        ->  true
+        ;   Texto = Id
+        ),
+        format('Pregunta: ~w~n', [Texto]),
+        format('Respuesta: ~w~n~n', [Respuesta]),
+        mostrar_contexto(Contexto)
+    ;   format('No se preguntó ~w en esta sesión.~n', [Entrada])
+    ).
+
+%% resolver_pregunta(+Entrada, -Id, -Respuesta, -Contexto)
+%
+%  Resuelve la entrada de por_que/1 a la pregunta registrada. La
+%  entrada puede ser el identificador o el texto de la pregunta, como
+%  átomo o como cadena.
+
+resolver_pregunta(Entrada, Id, Respuesta, Contexto) :-
+    (   pregunta_hecha(Entrada, Respuesta0, Contexto0)
+    ->  Id = Entrada,
+        Respuesta = Respuesta0,
+        Contexto = Contexto0
+    ;   pregunta(Id0, Texto0),
+        a_cadena(Texto0, CadenaTexto),
+        a_cadena(Entrada, CadenaEntrada),
+        CadenaTexto == CadenaEntrada,
+        pregunta_hecha(Id0, Respuesta0, Contexto0)
+    ->  Id = Id0,
+        Respuesta = Respuesta0,
+        Contexto = Contexto0
+    ).
+
+%% a_cadena(+Texto, -Cadena)
+%
+%  Convierte un texto, átomo o cadena, a una cadena.
+
+a_cadena(Texto, Cadena) :-
+    (   string(Texto)
+    ->  Cadena = Texto
+    ;   atom_string(Texto, Cadena)
+    ).
+
+%% por_que_ultima
+%
+%  Explica por qué se hizo la última pregunta de la sesión.
+
+por_que_ultima :-
+    findall(Pregunta, pregunta_hecha(Pregunta, _, _), Preguntas),
+    (   Preguntas == []
+    ->  format('Todavía no se ha hecho ninguna pregunta.~n', [])
+    ;   reverse(Preguntas, [Ultima | _]),
+        por_que(Ultima)
+    ).
+
+%% mostrar_contexto(+Contexto)
+%
+%  Muestra la cadena de reglas y condiciones que llevó a una
+%% pregunta, desde el marco más cercano hasta el objetivo principal.
+
+mostrar_contexto(Contexto) :-
+    mostrar_contexto(Contexto, 1).
+
+mostrar_contexto([], _) :-
+    format('Esta pregunta es el objetivo principal de la consulta.~n', []).
+
+mostrar_contexto([marco(Padre, Cuerpo, Indice, Total) | Resto], Numero) :-
+    (   Numero =:= 1
+    ->  format('~n~w. La pregunta es la condición ~w de ~w de la regla:~n',
+               [Numero, Indice, Total])
+    ;   format('~n~w. El objetivo anterior es la condición ~w de ~w de la regla:~n',
+               [Numero, Indice, Total])
+    ),
+    imprimir_regla(Padre, Cuerpo),
+    Numero0 is Numero + 1,
+    (   Resto == []
+    ->  nl,
+        imprimir_objetivo(Padre),
+        format(' es el objetivo principal de la consulta.~n', [])
+    ;   mostrar_contexto(Resto, Numero0)
+    ).
+
+%% ---------------------------------------------------------------------
+%% ¿Qué preguntas me hiciste?
+%% ---------------------------------------------------------------------
+
+%% preguntas_hechas
+%
+%  Lista las preguntas que se hicieron en la sesión y las respuestas
+%% que dio el usuario.
+
+preguntas_hechas :-
+    findall(Pregunta-Respuesta,
+            pregunta_hecha(Pregunta, Respuesta, _),
+            Pares),
+    (   Pares == []
+    ->  format('Todavía no se ha hecho ninguna pregunta.~n', [])
+    ;   linea,
+        format('~nPREGUNTAS Y RESPUESTAS~n', []),
+        linea,
+        preguntas_hechas_aux(Pares, 1)
+    ).
+
+preguntas_hechas_aux([], _).
+
+preguntas_hechas_aux([Pregunta-Respuesta | Resto], Numero) :-
+    (   pregunta(Pregunta, Texto)
+    ->  true
+    ;   Texto = Pregunta
+    ),
+    format('~w. ~w~n   Respuesta: ~w~n', [Numero, Texto, Respuesta]),
+    Numero0 is Numero + 1,
+    preguntas_hechas_aux(Resto, Numero0).
 
 %% ---------------------------------------------------------------------
 %% Impresión de reglas

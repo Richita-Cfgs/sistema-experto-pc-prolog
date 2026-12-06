@@ -8,7 +8,7 @@
 %%   - metaintérprete vainilla;
 %%   - preguntas al usuario y caché de respuestas;
 %%   - árbol de prueba y contexto de las preguntas;
-%%   - explicaciones del árbol de prueba y de los pasos;
+%%   - explicaciones del árbol de prueba, los pasos y el contexto;
 %%   - base de conocimiento con cuatro diagnósticos.
 %% =====================================================================
 
@@ -414,5 +414,52 @@ test(pasos_numera_sin_saltos, [setup(consultar_fuente(_)), cleanup(reiniciar)]) 
     ultima_explicacion(Arbol),
     pasos_aux(Arbol, 1, Siguiente),
     Siguiente == 8.
+
+%% --- Por qué se preguntó ----------------------------------------------
+
+test(por_que_por_id, [setup(consultar_fuente(_)), cleanup(reiniciar)]) :-
+    with_output_to(string(Texto), por_que(led_placa_apagado)),
+    contiene(Texto, "POR QUÉ SE PREGUNTÓ"),
+    contiene(Texto, "¿El LED de la placa madre permanece apagado?"),
+    contiene(Texto, "Respuesta: si"),
+    contiene(Texto, "diagnostico(fuente_defectuosa)"),
+    contiene(Texto, "es el objetivo principal de la consulta").
+
+test(por_que_por_texto, [setup(consultar_fuente(_)), cleanup(reiniciar)]) :-
+    with_output_to(string(Texto),
+                   por_que("¿Al probar con otra fuente, la PC enciende?")),
+    contiene(Texto, "POR QUÉ SE PREGUNTÓ"),
+    contiene(Texto, "fuente_sustituta_ok").
+
+test(por_que_pregunta_no_hecha, [setup(consultar_fuente(_)), cleanup(reiniciar)]) :-
+    with_output_to(string(Texto), por_que(sin_red)),
+    contiene(Texto, "No se preguntó").
+
+test(por_que_ultima, [setup(consultar_fuente(_)), cleanup(reiniciar)]) :-
+    with_output_to(string(Texto), por_que_ultima),
+    contiene(Texto, "POR QUÉ SE PREGUNTÓ"),
+    contiene(Texto, "¿Al probar con otra fuente, la PC enciende?").
+
+test(por_que_sin_preguntas, [setup(reiniciar), cleanup(reiniciar)]) :-
+    with_output_to(string(Texto), por_que_ultima),
+    contiene(Texto, "Todavía no se ha hecho ninguna pregunta").
+
+test(preguntas_hechas_lista, [setup(consultar_fuente(_)), cleanup(reiniciar)]) :-
+    with_output_to(string(Texto), preguntas_hechas),
+    contiene(Texto, "PREGUNTAS Y RESPUESTAS"),
+    contiene(Texto,
+             "1. ¿La PC no enciende al presionar el botón de encendido?"),
+    contiene(Texto,
+             "3. ¿Al probar con otra fuente, la PC enciende?").
+
+test(preguntas_hechas_sin_preguntas, [setup(reiniciar), cleanup(reiniciar)]) :-
+    with_output_to(string(Texto), preguntas_hechas),
+    contiene(Texto, "Todavía no se ha hecho ninguna pregunta").
+
+test(contexto_de_la_ultima_condicion,
+     [setup(consultar_fuente(_)), cleanup(reiniciar)]) :-
+    pregunta_hecha(fuente_sustituta_ok, si, Contexto),
+    Contexto = [marco(prueba(fuente_sustituta_ok), _, 1, 1),
+                marco(diagnostico(fuente_defectuosa), _, 3, 3)].
 
 :- end_tests(diagnopc).
