@@ -8,7 +8,7 @@
 %%   - metaintérprete vainilla;
 %%   - preguntas al usuario y caché de respuestas;
 %%   - árbol de prueba y contexto de las preguntas;
-%%   - explicaciones del árbol de prueba;
+%%   - explicaciones del árbol de prueba y de los pasos;
 %%   - base de conocimiento con cuatro diagnósticos.
 %% =====================================================================
 
@@ -391,5 +391,28 @@ test(subarbol_encuentra_la_respuesta,
     ultima_explicacion(Arbol),
     once(subarbol(Arbol, preguntar(pc_no_enciende),
                   respuesta(pc_no_enciende, si))).
+
+%% --- Pasos de la inferencia -------------------------------------------
+
+test(pasos_sin_consulta_previa, [setup(reiniciar), cleanup(reiniciar)]) :-
+    with_output_to(string(Texto), pasos),
+    contiene(Texto, "Todavía no hay una consulta exitosa").
+
+test(pasos_muestra_las_reglas, [setup(consultar_fuente(_)), cleanup(reiniciar)]) :-
+    with_output_to(string(Texto), pasos),
+    contiene(Texto, "PASOS DE LA INFERENCIA"),
+    contiene(Texto, "Se aplica la regla"),
+    contiene(Texto, "diagnostico(fuente_defectuosa)").
+
+test(pasos_muestra_las_preguntas, [setup(consultar_fuente(_)), cleanup(reiniciar)]) :-
+    with_output_to(string(Texto), pasos),
+    contiene(Texto,
+             "Se pregunta: ¿La PC no enciende al presionar el botón de encendido?"),
+    contiene(Texto, "Respuesta: si").
+
+test(pasos_numera_sin_saltos, [setup(consultar_fuente(_)), cleanup(reiniciar)]) :-
+    ultima_explicacion(Arbol),
+    pasos_aux(Arbol, 1, Siguiente),
+    Siguiente == 8.
 
 :- end_tests(diagnopc).

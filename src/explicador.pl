@@ -5,6 +5,7 @@
 %% por el metaintérprete:
 %%
 %%   - ¿cómo llegaste a esa conclusión?   -> explicar/0, explicar/1
+%%   - ¿qué pasos seguiste?               -> pasos/0
 %%
 %% El árbol de prueba es el término que construye metaV/3. Cada nodo
 %% se presenta en función de su tipo:
@@ -94,6 +95,102 @@ nodo_objetivo(regla(Objetivo, _, _), Objetivo).
 nodo_objetivo(hecho(Objetivo), Objetivo).
 nodo_objetivo(builtin(Objetivo), Objetivo).
 nodo_objetivo(respuesta(Pregunta, _), preguntar(Pregunta)).
+
+%% ---------------------------------------------------------------------
+%% ¿Qué pasos siguió?
+%% ---------------------------------------------------------------------
+
+%% pasos
+%
+%  Muestra la secuencia numerada de los pasos de la inferencia que
+%  condujo a la última conclusión exitosa.
+
+pasos :-
+    (   ultima_explicacion(Arbol)
+    ->  linea,
+        format('~nPASOS DE LA INFERENCIA~n', []),
+        linea,
+        pasos_aux(Arbol, 1, _)
+    ;   format('~nTodavía no hay una consulta exitosa.~n', [])
+    ).
+
+%% pasos_aux(+Nodo, +Numero, -Siguiente)
+%
+%  Describe un nodo del árbol como un paso numerado. Siguiente es el
+%  número que corresponde al paso posterior.
+
+pasos_aux(regla(Objetivo, Cuerpo, Hijos), Numero, Siguiente) :-
+    format('~w. Se aplica la regla:~n', [Numero]),
+    imprimir_regla(Objetivo, Cuerpo),
+    Numero0 is Numero + 1,
+    pasos_hijos(Hijos, Numero0, Siguiente).
+
+pasos_aux(hecho(Objetivo), Numero, Siguiente) :-
+    format('~w. Hecho conocido: ', [Numero]),
+    imprimir_objetivo(Objetivo),
+    nl,
+    Siguiente is Numero + 1.
+
+pasos_aux(builtin(Objetivo), Numero, Siguiente) :-
+    format('~w. Se verifica: ', [Numero]),
+    imprimir_objetivo(Objetivo),
+    nl,
+    Siguiente is Numero + 1.
+
+pasos_aux(respuesta(Pregunta, Respuesta), Numero, Siguiente) :-
+    (   pregunta(Pregunta, Texto)
+    ->  true
+    ;   Texto = Pregunta
+    ),
+    format('~w. Se pregunta: ~w~n', [Numero, Texto]),
+    format('     Respuesta: ~w~n', [Respuesta]),
+    Siguiente is Numero + 1.
+
+pasos_aux(true, Numero, Numero) :- !.
+
+pasos_aux(conj(A, B), Numero, Siguiente) :-
+    pasos_aux(A, Numero, Numero0),
+    pasos_aux(B, Numero0, Siguiente).
+
+%% pasos_hijos(+Hijos, +Numero, -Siguiente)
+%
+%  Numera los hijos de una regla a partir de Numero.
+
+pasos_hijos([], Numero, Numero).
+
+pasos_hijos([Hijo | Hijos], Numero, Siguiente) :-
+    pasos_aux(Hijo, Numero, Numero0),
+    pasos_hijos(Hijos, Numero0, Siguiente).
+
+%% ---------------------------------------------------------------------
+%% Impresión de reglas
+%% ---------------------------------------------------------------------
+
+%% imprimir_regla(+Cabeza, +Cuerpo)
+%
+%  Imprime una regla en formato Cabeza :- Cuerpo, con una condición
+%% por línea.
+
+imprimir_regla(Cabeza, Cuerpo) :-
+    format('     ', []),
+    imprimir_objetivo(Cabeza),
+    format(' :-~n', []),
+    imprimir_cuerpo(Cuerpo, '       ').
+
+%% imprimir_cuerpo(+Cuerpo, +Sangria)
+%
+%  Imprime las condiciones de un cuerpo, una por línea.
+
+imprimir_cuerpo((A, B), Sangria) :- !,
+    imprimir_cuerpo(A, Sangria),
+    imprimir_cuerpo(B, Sangria).
+
+imprimir_cuerpo(true, _) :- !.
+
+imprimir_cuerpo(Objetivo, Sangria) :-
+    format('~w- ', [Sangria]),
+    imprimir_objetivo(Objetivo),
+    nl.
 
 %% ---------------------------------------------------------------------
 %% Impresión del árbol de prueba
