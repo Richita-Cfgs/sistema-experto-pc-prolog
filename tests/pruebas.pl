@@ -7,6 +7,7 @@
 %% Cobertura:
 %%   - metaintérprete vainilla;
 %%   - preguntas al usuario y caché de respuestas;
+%%   - árbol de prueba y contexto de las preguntas;
 %%   - base de conocimiento con cuatro diagnósticos.
 %% =====================================================================
 
@@ -70,7 +71,7 @@ test(hecho_inexistente, [fail]) :-
     metaV(padre(juan, ana)).
 
 test(regla_con_conjuncion) :-
-    metaV(abuelo(juan, ana)).
+    once(metaV(abuelo(juan, ana))).
 
 test(regla_sin_solucion, [fail]) :-
     metaV(abuelo(juan, luis)).
@@ -122,7 +123,7 @@ test(reiniciar_limpia_respuestas, [setup(reiniciar), cleanup(reiniciar)]) :-
 
 test(pregunta_sin_texto,
       [setup(reiniciar), cleanup(reiniciar),
-       throws(error(existencia_error(pregunta, sin_texto), metaV/1))]) :-
+       throws(error(existencia_error(pregunta, sin_texto), metaV/3))]) :-
     metaV(preguntar(sin_texto)).
 
 test(entrada_interactiva,
@@ -132,6 +133,98 @@ test(entrada_interactiva,
 test(entrada_no_reconocida,
       [setup(preparar_entrada("quiza\nsi\n")), cleanup(restaurar_entrada)]) :-
     with_output_to(string(_), metaV(preguntar(pc_no_enciende))).
+
+%% --- Árbol de prueba y contexto --------------------------------------
+
+test(arbol_hecho) :-
+    metaV(padre(juan, maria), [], Arbol),
+    Arbol == hecho(padre(juan, maria)).
+
+test(arbol_builtin) :-
+    metaV(1 < 2, [], Arbol),
+    Arbol == builtin(1 < 2).
+
+test(arbol_regla) :-
+    once(metaV(abuelo(juan, ana), [], Arbol)),
+    Arbol = regla(abuelo(juan, ana), _, [_ | _]).
+
+test(arbol_conjuncion) :-
+    metaV((padre(juan, maria), padre(maria, ana)), [], Arbol),
+    Arbol == conj(hecho(padre(juan, maria)), hecho(padre(maria, ana))).
+
+test(arbol_diagnostico_contiene_respuesta,
+     [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(pc_no_enciende, si),
+    fijar_respuesta(led_placa_apagado, si),
+    fijar_respuesta(fuente_sustituta_ok, si),
+    once(metaV(diagnostico(Falla), [], Arbol)),
+    Falla == fuente_defectuosa,
+    once(sub_term(respuesta(pc_no_enciende, si), Arbol)).
+
+test(arbol_diagnostico_contiene_regla,
+     [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(pc_no_enciende, si),
+    fijar_respuesta(led_placa_apagado, si),
+    fijar_respuesta(fuente_sustituta_ok, si),
+    once(metaV(diagnostico(_), [], Arbol)),
+    once(sub_term(regla(diagnostico(fuente_defectuosa), _, _), Arbol)).
+
+test(contexto_de_pregunta, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(pc_no_enciende, si),
+    fijar_respuesta(led_placa_apagado, si),
+    fijar_respuesta(fuente_sustituta_ok, si),
+    once(metaV(diagnostico(_), [], _Arbol)),
+    pregunta_hecha(pc_no_enciende, si, Contexto),
+    Contexto = [marco(_, _, _, _) | _],
+    member(marco(diagnostico(fuente_defectuosa), _, 1, 3), Contexto).
+
+test(pregunta_cacheada_un_solo_registro,
+     [setup(reiniciar), cleanup(reiniciar)]) :-
+    fijar_respuesta(pc_no_enciende, si),
+    metaV(preguntar(pc_no_enciende), [], _),
+    metaV(preguntar(pc_no_enciende), [], _),
+    findall(Contexto, pregunta_hecha(pc_no_enciende, si, Contexto), Contextos),
+    length(Contextos, 1).
+
+test(preguntas_sin_duplicados, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(pc_no_enciende, si),
+    fijar_respuesta(led_placa_apagado, si),
+    fijar_respuesta(fuente_sustituta_ok, si),
+    once(metaV(diagnostico(_), [], _Arbol)),
+    findall(Pregunta, pregunta_hecha(Pregunta, _, _), Preguntas),
+    sort(Preguntas, Unicas),
+    length(Preguntas, Total),
+    length(Unicas, Total).
+
+test(guardar_resultado, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(pc_no_enciende, si),
+    fijar_respuesta(led_placa_apagado, si),
+    fijar_respuesta(fuente_sustituta_ok, si),
+    once(metaV(diagnostico(Falla), [], Arbol)),
+    guardar_resultado(Falla, Arbol),
+    ultimo_diagnostico(fuente_defectuosa),
+    ultima_explicacion(Arbol).
+
+test(reiniciar_limpia_la_sesion,
+     [setup(reiniciar), cleanup(reiniciar)]) :-
+    fijar_respuesta(pc_no_enciende, si),
+    assertz(pregunta_hecha(pc_no_enciende, si, [])),
+    assertz(ultima_explicacion(arbol)),
+    assertz(ultimo_diagnostico(fuente_defectuosa)),
+    reiniciar,
+    \+ respuesta(_, _),
+    \+ pregunta_hecha(_, _, _),
+    \+ ultima_explicacion(_),
+    \+ ultimo_diagnostico(_).
+
+test(pregunta_no_instanciada,
+     [throws(error(instantiation_error, metaV/3))]) :-
+    metaV(preguntar(_), [], _).
 
 %% --- Normalización de la respuesta -----------------------------------
 
