@@ -6,6 +6,7 @@
 %%
 %%   - ¿cómo llegaste a esa conclusión?   -> explicar/0, explicar/1
 %%   - ¿qué pasos seguiste?               -> pasos/0
+%%   - ¿por qué me preguntas esto?        -> porque. durante la pregunta
 %%   - ¿por qué se preguntó X?            -> por_que/1, por_que_ultima/0
 %%   - ¿qué preguntas me hiciste?         -> preguntas_hechas/0
 %%
@@ -266,6 +267,47 @@ mostrar_contexto([marco(Padre, Cuerpo, Indice, Total) | Resto], Numero) :-
         format(' es el objetivo principal de la consulta.~n', [])
     ;   mostrar_contexto(Resto, Numero0)
     ).
+
+%% ---------------------------------------------------------------------
+%% Comandos durante una pregunta
+%%
+%% El metaintérprete acepta porque, como y ayuda como respuestas. Al
+%% recibir uno, llama aquí para mostrar la explicación y vuelve a
+%% preguntar.
+%% ---------------------------------------------------------------------
+
+%% mostrar_porque(+Contexto)
+%
+%  Responde "¿por qué me preguntas esto?" para la pregunta actual.
+
+mostrar_porque(Contexto) :-
+    linea,
+    format('~n¿POR QUÉ TE PREGUNTO ESTO?~n', []),
+    linea,
+    mostrar_contexto(Contexto).
+
+%% mostrar_como(+Contexto)
+%
+%  Responde "¿cómo llegué hasta esta pregunta?".
+
+mostrar_como(Contexto) :-
+    linea,
+    format('~n¿CÓMO LLEGUÉ HASTA ESTA PREGUNTA?~n', []),
+    linea,
+    mostrar_contexto(Contexto).
+
+%% mostrar_ayuda_pregunta
+%
+%  Lista las respuestas y comandos válidos durante una pregunta.
+
+mostrar_ayuda_pregunta :-
+    format('~nRespuestas válidas:~n', []),
+    format('  si.       la condición se cumple~n', []),
+    format('  no.       la condición no se cumple~n', []),
+    format('  no_se.    no está seguro; se trata como no confirmada~n', []),
+    format('  porque.   explica por qué se hace esta pregunta~n', []),
+    format('  como.     muestra la cadena de objetivos hasta esta pregunta~n', []),
+    format('  ayuda.    muestra esta ayuda~n', []).
 
 %% ---------------------------------------------------------------------
 %% ¿Qué preguntas me hiciste?

@@ -7,6 +7,7 @@
 %% Cobertura:
 %%   - metaintérprete vainilla;
 %%   - preguntas al usuario y caché de respuestas;
+%%   - comandos de ayuda durante las preguntas;
 %%   - árbol de prueba y contexto de las preguntas;
 %%   - explicaciones del árbol de prueba, los pasos y el contexto;
 %%   - base de conocimiento con cuatro diagnósticos.
@@ -461,5 +462,36 @@ test(contexto_de_la_ultima_condicion,
     pregunta_hecha(fuente_sustituta_ok, si, Contexto),
     Contexto = [marco(prueba(fuente_sustituta_ok), _, 1, 1),
                 marco(diagnostico(fuente_defectuosa), _, 3, 3)].
+
+%% --- Comandos durante las preguntas -----------------------------------
+
+test(comando_porque_durante_la_consulta,
+     [setup(preparar_entrada("si\nporque\nsi\nsi\n")),
+      cleanup(restaurar_entrada)]) :-
+    with_output_to(string(Texto), once(metaV(diagnostico(Falla), [], _))),
+    Falla == fuente_defectuosa,
+    contiene(Texto, "¿POR QUÉ TE PREGUNTO ESTO?"),
+    contiene(Texto, "¿El LED de la placa madre permanece apagado?"),
+    contiene(Texto, "es el objetivo principal de la consulta").
+
+test(comando_como_durante_la_consulta,
+     [setup(preparar_entrada("como\nsi\nsi\nsi\n")),
+      cleanup(restaurar_entrada)]) :-
+    with_output_to(string(Texto), once(metaV(diagnostico(Falla), [], _))),
+    Falla == fuente_defectuosa,
+    contiene(Texto, "¿CÓMO LLEGUÉ HASTA ESTA PREGUNTA?"),
+    contiene(Texto, "es el objetivo principal de la consulta").
+
+test(comando_ayuda_durante_la_pregunta,
+     [setup(preparar_entrada("ayuda\nsi\n")), cleanup(restaurar_entrada)]) :-
+    with_output_to(string(Texto), metaV(preguntar(pc_no_enciende))),
+    contiene(Texto, "Respuestas válidas:"),
+    contiene(Texto, "porque.   explica por qué se hace esta pregunta"),
+    respuesta(pc_no_enciende, si).
+
+test(comando_acepta_variantes,
+     [setup(preparar_entrada("POR QUE.\nSI\n")), cleanup(restaurar_entrada)]) :-
+    with_output_to(string(_), metaV(preguntar(pc_no_enciende))),
+    respuesta(pc_no_enciende, si).
 
 :- end_tests(diagnopc).
