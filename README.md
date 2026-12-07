@@ -19,7 +19,7 @@ extendido para construir un árbol de prueba y un contexto de explicación.
 - [x] Metaintérprete vainilla.
 - [x] Base de conocimiento con cuatro diagnósticos.
 - [x] Árbol de prueba y contexto de explicación.
-- [ ] Explicador (`explicar`, `por_que`, `pasos`).
+- [x] Explicador (`explicar`, `por_que`, `pasos`).
 - [ ] Interfaz de consola.
 - [ ] Base de conocimiento completa (17 diagnósticos).
 - [ ] Cobertura de pruebas e invariantes.
