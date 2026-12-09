@@ -17,8 +17,8 @@
 %%   - se construye un árbol de prueba con la rama exitosa;
 %%   - se registra el contexto de cada pregunta para poder explicar
 %%     en qué regla y en qué condición se hizo;
-%%   - durante una pregunta se aceptan los comandos porque, como y
-%%     ayuda, que explican y luego repiten la pregunta.
+%%   - durante una pregunta se aceptan los comandos porque y ayuda,
+%%     que explican y luego repiten la pregunta.
 %%
 %% Limitaciones deliberadas:
 %%   - No reinterpreta !/0, \+/1, ;/2, ->/2 ni call/1 dentro de los
@@ -148,12 +148,12 @@ hacer_pregunta(Pregunta, Contexto, Respuesta) :-
 %% leer_respuesta(+Texto, +Contexto, -Respuesta)
 %
 %  Muestra la pregunta y lee la respuesta. Además de si, no y no_se,
-%  acepta los comandos porque, como y ayuda: muestran la explicación
-%% correspondiente y repiten la pregunta.
+%  acepta los comandos porque y ayuda: muestran la explicación
+%  correspondiente y repiten la pregunta.
 
 leer_respuesta(Texto, Contexto, Respuesta) :-
     format('~n~w~n', [Texto]),
-    format('  Respuesta (si/no/no_se/porque/como/ayuda): '),
+    format('  Respuesta (si/no/no_se/porque/ayuda): '),
     flush_output(user_output),
     read_linea(Linea),
     (   Linea == end_of_file
@@ -163,7 +163,7 @@ leer_respuesta(Texto, Contexto, Respuesta) :-
         leer_respuesta(Texto, Contexto, Respuesta)
     ;   normalizar_respuesta(Linea, Respuesta)
     ->  true
-    ;   format('  No entendí. Escriba si, no, no_se, porque, como o ayuda.~n', []),
+    ;   format('  No entendí. Escriba si, no, no_se, porque o ayuda.~n', []),
         leer_respuesta(Texto, Contexto, Respuesta)
     ).
 
@@ -186,22 +186,16 @@ comando('por que', porque).
 comando('por qué', porque).
 comando('why', porque).
 comando('?', porque).
-comando('como', como).
-comando('cómo', como).
-comando('how', como).
 comando('ayuda', ayuda).
 comando('help', ayuda).
 
 %% ejecutar_comando(+Comando, +Contexto)
 %
-%  Muestra la explicación pedida. mostrar_porque/1, mostrar_como/1 y
+%  Muestra la explicación pedida. mostrar_porque/1 y
 %  mostrar_ayuda_pregunta/0 están definidos en explicador.pl.
 
 ejecutar_comando(porque, Contexto) :-
     mostrar_porque(Contexto).
-
-ejecutar_comando(como, Contexto) :-
-    mostrar_como(Contexto).
 
 ejecutar_comando(ayuda, _) :-
     mostrar_ayuda_pregunta.

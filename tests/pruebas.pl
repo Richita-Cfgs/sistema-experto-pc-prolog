@@ -10,7 +10,8 @@
 %%   - comandos de ayuda durante las preguntas;
 %%   - árbol de prueba y contexto de las preguntas;
 %%   - explicaciones del árbol de prueba, los pasos y el contexto;
-%%   - base de conocimiento con cuatro diagnósticos.
+%%   - base de conocimiento con cuatro diagnósticos;
+%%   - interfaz de consola.
 %% =====================================================================
 
 :- use_module(library(plunit)).
@@ -21,7 +22,9 @@
    atomic_list_concat([Directorio, '/../src/conocimiento.pl'], Conocimiento),
    ensure_loaded(Conocimiento),
    atomic_list_concat([Directorio, '/../src/explicador.pl'], Explicador),
-   ensure_loaded(Explicador).
+   ensure_loaded(Explicador),
+   atomic_list_concat([Directorio, '/../src/main.pl'], Principal),
+   ensure_loaded(Principal).
 
 %% ---------------------------------------------------------------------
 %% Base de conocimiento de juguete
@@ -474,24 +477,67 @@ test(comando_porque_durante_la_consulta,
     contiene(Texto, "¿El LED de la placa madre permanece apagado?"),
     contiene(Texto, "es el objetivo principal de la consulta").
 
-test(comando_como_durante_la_consulta,
-     [setup(preparar_entrada("como\nsi\nsi\nsi\n")),
-      cleanup(restaurar_entrada)]) :-
-    with_output_to(string(Texto), once(metaV(diagnostico(Falla), [], _))),
-    Falla == fuente_defectuosa,
-    contiene(Texto, "¿CÓMO LLEGUÉ HASTA ESTA PREGUNTA?"),
-    contiene(Texto, "es el objetivo principal de la consulta").
-
 test(comando_ayuda_durante_la_pregunta,
      [setup(preparar_entrada("ayuda\nsi\n")), cleanup(restaurar_entrada)]) :-
     with_output_to(string(Texto), metaV(preguntar(pc_no_enciende))),
     contiene(Texto, "Respuestas válidas:"),
     contiene(Texto, "porque.   explica por qué se hace esta pregunta"),
+    \+ contiene(Texto, "como."),
     respuesta(pc_no_enciende, si).
 
 test(comando_acepta_variantes,
      [setup(preparar_entrada("POR QUE.\nSI\n")), cleanup(restaurar_entrada)]) :-
     with_output_to(string(_), metaV(preguntar(pc_no_enciende))),
     respuesta(pc_no_enciende, si).
+
+%% --- Interfaz de consola ----------------------------------------------
+
+test(iniciar_concluye_diagnostico,
+     [setup(preparar_entrada("si\nsi\nsi\n")), cleanup(restaurar_entrada)]) :-
+    with_output_to(string(Texto), iniciar),
+    ultimo_diagnostico(fuente_defectuosa),
+    ultima_explicacion(_),
+    contiene(Texto, "DiagnoPC: sistema experto de diagnóstico de PC"),
+    contiene(Texto, "DIAGNÓSTICO PROBABLE"),
+    contiene(Texto, "Fuente de alimentación defectuosa"),
+    contiene(Texto, "Reemplace la fuente por una certificada 80 Plus").
+
+test(iniciar_sin_diagnostico_con_no_se,
+     [setup(preparar_entrada("no_se\nno\nno\nno\n")),
+      cleanup(restaurar_entrada)]) :-
+    with_output_to(string(Texto), iniciar),
+    contiene(Texto, "NO SE PUDO DETERMINAR UN DIAGNÓSTICO"),
+    contiene(Texto, "Hubo respuestas \"no_se\" en:"),
+    contiene(Texto, "¿La PC no enciende al presionar el botón de encendido?").
+
+test(iniciar_sin_diagnostico_sin_no_se,
+     [setup(preparar_entrada("no\nno\nno\nno\n")),
+      cleanup(restaurar_entrada)]) :-
+    with_output_to(string(Texto), iniciar),
+    contiene(Texto, "NO SE PUDO DETERMINAR UN DIAGNÓSTICO"),
+    \+ contiene(Texto, "Hubo respuestas").
+
+test(iniciar_muestra_el_menu,
+     [setup(preparar_entrada("si\nsi\nsi\n")), cleanup(restaurar_entrada)]) :-
+    with_output_to(string(Texto), iniciar),
+    contiene(Texto, "Comandos disponibles:"),
+    contiene(Texto, "explicar."),
+    contiene(Texto, "preguntas_hechas.").
+
+test(ayuda_general, [setup(reiniciar), cleanup(reiniciar)]) :-
+    with_output_to(string(Texto), ayuda),
+    contiene(Texto, "AYUDA"),
+    contiene(Texto, "iniciar."),
+    contiene(Texto, "demo."),
+    contiene(Texto, "explicar(Objetivo)."),
+    contiene(Texto, "reiniciar.").
+
+test(demo_muestra_el_diagnostico, [setup(reiniciar), cleanup(reiniciar)]) :-
+    with_output_to(string(Texto), demo),
+    ultimo_diagnostico(fuente_defectuosa),
+    ultima_explicacion(_),
+    contiene(Texto, "DIAGNÓSTICO PROBABLE"),
+    contiene(Texto, "Fuente de alimentación defectuosa"),
+    contiene(Texto, "CÓMO LLEGUÉ A LA CONCLUSIÓN").
 
 :- end_tests(diagnopc).

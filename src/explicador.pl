@@ -271,9 +271,8 @@ mostrar_contexto([marco(Padre, Cuerpo, Indice, Total) | Resto], Numero) :-
 %% ---------------------------------------------------------------------
 %% Comandos durante una pregunta
 %%
-%% El metaintérprete acepta porque, como y ayuda como respuestas. Al
-%% recibir uno, llama aquí para mostrar la explicación y vuelve a
-%% preguntar.
+%% El metaintérprete acepta porque y ayuda como respuestas. Al recibir
+%% uno, llama aquí para mostrar la explicación y vuelve a preguntar.
 %% ---------------------------------------------------------------------
 
 %% mostrar_porque(+Contexto)
@@ -283,16 +282,6 @@ mostrar_contexto([marco(Padre, Cuerpo, Indice, Total) | Resto], Numero) :-
 mostrar_porque(Contexto) :-
     linea,
     format('~n¿POR QUÉ TE PREGUNTO ESTO?~n', []),
-    linea,
-    mostrar_contexto(Contexto).
-
-%% mostrar_como(+Contexto)
-%
-%  Responde "¿cómo llegué hasta esta pregunta?".
-
-mostrar_como(Contexto) :-
-    linea,
-    format('~n¿CÓMO LLEGUÉ HASTA ESTA PREGUNTA?~n', []),
     linea,
     mostrar_contexto(Contexto).
 
@@ -306,7 +295,6 @@ mostrar_ayuda_pregunta :-
     format('  no.       la condición no se cumple~n', []),
     format('  no_se.    no está seguro; se trata como no confirmada~n', []),
     format('  porque.   explica por qué se hace esta pregunta~n', []),
-    format('  como.     muestra la cadena de objetivos hasta esta pregunta~n', []),
     format('  ayuda.    muestra esta ayuda~n', []).
 
 %% ---------------------------------------------------------------------
