@@ -477,19 +477,12 @@ test(comando_porque_durante_la_consulta,
     contiene(Texto, "¿El LED de la placa madre permanece apagado?"),
     contiene(Texto, "es el objetivo principal de la consulta").
 
-test(comando_como_durante_la_consulta,
-     [setup(preparar_entrada("como\nsi\nsi\nsi\n")),
-      cleanup(restaurar_entrada)]) :-
-    with_output_to(string(Texto), once(metaV(diagnostico(Falla), [], _))),
-    Falla == fuente_defectuosa,
-    contiene(Texto, "¿CÓMO LLEGUÉ HASTA ESTA PREGUNTA?"),
-    contiene(Texto, "es el objetivo principal de la consulta").
-
 test(comando_ayuda_durante_la_pregunta,
      [setup(preparar_entrada("ayuda\nsi\n")), cleanup(restaurar_entrada)]) :-
     with_output_to(string(Texto), metaV(preguntar(pc_no_enciende))),
     contiene(Texto, "Respuestas válidas:"),
     contiene(Texto, "porque.   explica por qué se hace esta pregunta"),
+    \+ contiene(Texto, "como."),
     respuesta(pc_no_enciende, si).
 
 test(comando_acepta_variantes,

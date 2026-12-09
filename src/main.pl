@@ -76,7 +76,6 @@ mostrar_bienvenida :-
     format('~nResponda las preguntas con:~n', []),
     format('  si. / no. / no_se.~n', []),
     format('  porque.  para saber por qué se le pregunta~n', []),
-    format('  como.    para ver la cadena de objetivos~n', []),
     format('  ayuda.   para ver las opciones~n~n', []).
 
 mostrar_diagnostico(Falla) :-
