@@ -15,4 +15,4 @@ demo:
 	$(SWIPL) -q -g "consult('src/main.pl'), demo, halt" -t halt
 
 test:
-	$(SWIPL) -q -g "(consult('tests/pruebas.pl') -> (run_tests -> halt(0) ; halt(1)) ; halt(1))" -t halt
+	$(SWIPL) -q -g "(consult('tests/metainterprete.pl'), consult('tests/conocimiento.pl'), consult('tests/explicador.pl'), consult('tests/consola.pl') -> (run_tests -> halt(0) ; halt(1)) ; halt(1))" -t halt
