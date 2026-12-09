@@ -535,7 +535,16 @@ test(ayuda_general, [setup(reiniciar), cleanup(reiniciar)]) :-
     with_output_to(string(Texto), ayuda),
     contiene(Texto, "AYUDA"),
     contiene(Texto, "iniciar."),
+    contiene(Texto, "demo."),
     contiene(Texto, "explicar(Objetivo)."),
     contiene(Texto, "reiniciar.").
+
+test(demo_muestra_el_diagnostico, [setup(reiniciar), cleanup(reiniciar)]) :-
+    with_output_to(string(Texto), demo),
+    ultimo_diagnostico(fuente_defectuosa),
+    ultima_explicacion(_),
+    contiene(Texto, "DIAGNÓSTICO PROBABLE"),
+    contiene(Texto, "Fuente de alimentación defectuosa"),
+    contiene(Texto, "CÓMO LLEGUÉ A LA CONCLUSIÓN").
 
 :- end_tests(diagnopc).

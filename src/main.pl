@@ -5,6 +5,7 @@
 %% y ofrece los puntos de entrada:
 %%
 %%   - iniciar/0: consulta interactiva completa;
+%%   - demo/0:    consulta de ejemplo sin interacción;
 %%   - ayuda/0:   lista de los comandos disponibles.
 %%
 %% Tras el diagnóstico, el menú permite revisar el razonamiento con
@@ -38,6 +39,29 @@ iniciar :-
         mostrar_menu
     ;   mostrar_sin_diagnostico,
         mostrar_menu
+    ).
+
+%% ---------------------------------------------------------------------
+%% Demostración automática
+%% ---------------------------------------------------------------------
+
+%% demo
+%
+%  Ejecuta una consulta de ejemplo sin interacción del usuario: fija
+%  las respuestas de una falla de fuente de alimentación, muestra el
+%  diagnóstico y su explicación.
+
+demo :-
+    reiniciar,
+    responder_todo(no),
+    fijar_respuesta(pc_no_enciende, si),
+    fijar_respuesta(led_placa_apagado, si),
+    fijar_respuesta(fuente_sustituta_ok, si),
+    (   once(metaV(diagnostico(Falla), [], Arbol))
+    ->  guardar_resultado(Falla, Arbol),
+        mostrar_diagnostico(Falla),
+        explicar
+    ;   format('~nDemo: no se encontró un diagnóstico.~n', [])
     ).
 
 %% ---------------------------------------------------------------------
@@ -110,6 +134,7 @@ ayuda :-
     format('~nAYUDA~n', []),
     linea,
     format('iniciar.            comienza una consulta nueva~n', []),
+    format('demo.               ejecuta una consulta de ejemplo~n', []),
     format('explicar.           muestra cómo se llegó al diagnóstico~n', []),
     format('explicar(Objetivo). muestra el subárbol de un objetivo~n', []),
     format('pasos.              muestra la secuencia de pasos~n', []),
