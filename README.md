@@ -20,7 +20,7 @@ extendido para construir un árbol de prueba y un contexto de explicación.
 - [x] Base de conocimiento con cuatro diagnósticos.
 - [x] Árbol de prueba y contexto de explicación.
 - [x] Explicador (`explicar`, `por_que`, `pasos`).
-- [ ] Interfaz de consola.
+- [x] Interfaz de consola.
 - [ ] Base de conocimiento completa (17 diagnósticos).
 - [ ] Cobertura de pruebas e invariantes.
 - [ ] Documentación de diseño y uso.
