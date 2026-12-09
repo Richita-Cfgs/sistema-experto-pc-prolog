@@ -391,6 +391,54 @@ test(diagnostico_so_corrupto, [setup(reiniciar), cleanup(reiniciar)]) :-
     once(metaV(diagnostico(Falla))),
     Falla == so_corrupto.
 
+test(diagnostico_malware, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(va_lento, si),
+    fijar_respuesta(uso_cpu_alto, si),
+    fijar_respuesta(antivirus_detecta, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == malware.
+
+test(diagnostico_ram_insuficiente, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(va_lento, si),
+    fijar_respuesta(ram_menor_8gb, si),
+    fijar_respuesta(muchas_pestanas_programas, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == ram_insuficiente.
+
+test(diagnostico_disco_mecanico_lento, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(va_lento, si),
+    fijar_respuesta(disco_hdd, si),
+    fijar_respuesta(ssd_mejora, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == disco_mecanico_lento.
+
+test(diagnostico_driver_red, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(sin_red, si),
+    fijar_respuesta(adaptador_red_error, si),
+    fijar_respuesta(driver_red_ok, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == driver_red.
+
+test(diagnostico_usb_controlador, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(perifericos_fallan, si),
+    fijar_respuesta(usb_varios_puertos_fallan, si),
+    fijar_respuesta(usb_error_sistema, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == usb_controlador.
+
+test(diagnostico_ventilador_defectuoso, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(ruido_anormal, si),
+    fijar_respuesta(ruido_ventilador, si),
+    fijar_respuesta(ventilador_no_gira, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == ventilador_defectuoso.
+
 test(sin_diagnostico, [setup(reiniciar), cleanup(reiniciar), fail]) :-
     responder_todo(no),
     metaV(diagnostico(_)).

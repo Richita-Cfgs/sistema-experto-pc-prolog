@@ -31,8 +31,18 @@ pregunta(enciende_sin_video,
          '¿La PC enciende (luces o ventiladores) pero no muestra imagen?').
 pregunta(se_reinicia_solo,
          '¿La PC se reinicia o se apaga sola después de un tiempo?').
+pregunta(no_arranca_so,
+         '¿La PC enciende pero no carga el sistema operativo?').
+pregunta(pantalla_azul,
+         '¿Aparece pantalla azul (BSOD) o errores de Windows?').
+pregunta(va_lento,
+         '¿La PC funciona pero va notablemente lenta?').
 pregunta(sin_red,
          '¿No hay conexión a Internet o la red falla?').
+pregunta(perifericos_fallan,
+         '¿Fallan el teclado, mouse, USB o audio?').
+pregunta(ruido_anormal,
+         '¿Escucha un ruido anormal (clic, zumbido o ventilador)?').
 
 % Energía
 pregunta(led_placa_apagado,
@@ -88,11 +98,41 @@ pregunta(disco_detectado_bios,
 pregunta(reparacion_inicio_falla,
          '¿La reparación de inicio de Windows falla o no termina?').
 
+% Rendimiento
+pregunta(uso_cpu_alto,
+         '¿El administrador de tareas muestra CPU al 100% sin motivo aparente?').
+pregunta(antivirus_detecta,
+         '¿El antivirus detecta amenazas o programas sospechosos?').
+pregunta(ram_menor_8gb,
+         '¿El equipo tiene 8 GB o menos de RAM?').
+pregunta(muchas_pestanas_programas,
+         '¿La lentitud empeora al abrir muchas pestañas o programas?').
+pregunta(disco_hdd,
+         '¿El sistema está instalado en un disco mecánico (HDD)?').
+pregunta(ssd_mejora,
+         '¿Al migrar a SSD, la lentitud mejora?').
+
 % Red
 pregunta(otros_dispositivos_red_ok,
          '¿Otros dispositivos se conectan bien a la misma red?').
 pregunta(cable_ethernet_ok,
          '¿Con cable Ethernet la conexión funciona?').
+pregunta(adaptador_red_error,
+         '¿El adaptador de red aparece deshabilitado o con error en el sistema?').
+pregunta(driver_red_ok,
+         '¿Al reinstalar el driver de red, vuelve la conexión?').
+
+% Periféricos
+pregunta(usb_varios_puertos_fallan,
+         '¿Fallan varios puertos USB a la vez?').
+pregunta(usb_error_sistema,
+         '¿El administrador de dispositivos muestra error en el controlador USB?').
+
+% Ruidos
+pregunta(ruido_ventilador,
+         '¿El ruido proviene del ventilador?').
+pregunta(ventilador_no_gira,
+         '¿El ventilador no gira o gira de forma irregular?').
 
 %% ---------------------------------------------------------------------
 %% Síntomas principales
@@ -103,7 +143,10 @@ sintoma(enciende_sin_video) :- preguntar(enciende_sin_video).
 sintoma(se_reinicia_solo) :- preguntar(se_reinicia_solo).
 sintoma(no_arranca_so) :- preguntar(no_arranca_so).
 sintoma(pantalla_azul) :- preguntar(pantalla_azul).
+sintoma(va_lento) :- preguntar(va_lento).
 sintoma(sin_red) :- preguntar(sin_red).
+sintoma(perifericos_fallan) :- preguntar(perifericos_fallan).
+sintoma(ruido_anormal) :- preguntar(ruido_anormal).
 
 %% ---------------------------------------------------------------------
 %% Pruebas y verificaciones
@@ -135,8 +178,23 @@ prueba(smart_errores) :- preguntar(smart_errores).
 prueba(disco_detectado_bios) :- preguntar(disco_detectado_bios).
 prueba(reparacion_inicio_falla) :- preguntar(reparacion_inicio_falla).
 
+prueba(uso_cpu_alto) :- preguntar(uso_cpu_alto).
+prueba(antivirus_detecta) :- preguntar(antivirus_detecta).
+prueba(ram_menor_8gb) :- preguntar(ram_menor_8gb).
+prueba(muchas_pestanas_programas) :- preguntar(muchas_pestanas_programas).
+prueba(disco_hdd) :- preguntar(disco_hdd).
+prueba(ssd_mejora) :- preguntar(ssd_mejora).
+
 prueba(otros_dispositivos_red_ok) :- preguntar(otros_dispositivos_red_ok).
 prueba(cable_ethernet_ok) :- preguntar(cable_ethernet_ok).
+prueba(adaptador_red_error) :- preguntar(adaptador_red_error).
+prueba(driver_red_ok) :- preguntar(driver_red_ok).
+
+prueba(usb_varios_puertos_fallan) :- preguntar(usb_varios_puertos_fallan).
+prueba(usb_error_sistema) :- preguntar(usb_error_sistema).
+
+prueba(ruido_ventilador) :- preguntar(ruido_ventilador).
+prueba(ventilador_no_gira) :- preguntar(ventilador_no_gira).
 
 %% ---------------------------------------------------------------------
 %% Diagnósticos
@@ -215,12 +273,48 @@ diagnostico(so_corrupto) :-
     prueba(disco_detectado_bios),
     prueba(reparacion_inicio_falla).
 
+% --- Rendimiento -----------------------------------------------------
+
+diagnostico(malware) :-
+    sintoma(va_lento),
+    prueba(uso_cpu_alto),
+    prueba(antivirus_detecta).
+
+diagnostico(ram_insuficiente) :-
+    sintoma(va_lento),
+    prueba(ram_menor_8gb),
+    prueba(muchas_pestanas_programas).
+
+diagnostico(disco_mecanico_lento) :-
+    sintoma(va_lento),
+    prueba(disco_hdd),
+    prueba(ssd_mejora).
+
 % --- Red -------------------------------------------------------------
 
 diagnostico(red_wifi) :-
     sintoma(sin_red),
     prueba(otros_dispositivos_red_ok),
     prueba(cable_ethernet_ok).
+
+diagnostico(driver_red) :-
+    sintoma(sin_red),
+    prueba(adaptador_red_error),
+    prueba(driver_red_ok).
+
+% --- Periféricos -----------------------------------------------------
+
+diagnostico(usb_controlador) :-
+    sintoma(perifericos_fallan),
+    prueba(usb_varios_puertos_fallan),
+    prueba(usb_error_sistema).
+
+% --- Ruidos ----------------------------------------------------------
+
+diagnostico(ventilador_defectuoso) :-
+    sintoma(ruido_anormal),
+    prueba(ruido_ventilador),
+    prueba(ventilador_no_gira).
 
 %% ---------------------------------------------------------------------
 %% Etiquetas legibles para los diagnósticos
@@ -246,6 +340,18 @@ etiqueta(disco_defectuoso,
          'Disco duro o SSD defectuoso').
 etiqueta(so_corrupto,
          'Sistema operativo corrupto o mal configurado').
+etiqueta(malware,
+         'Infección por malware').
+etiqueta(ram_insuficiente,
+         'Memoria RAM insuficiente').
+etiqueta(disco_mecanico_lento,
+         'Disco mecánico lento').
+etiqueta(driver_red,
+         'Driver o adaptador de red con error').
+etiqueta(usb_controlador,
+         'Controlador USB defectuoso').
+etiqueta(ventilador_defectuoso,
+         'Ventilador defectuoso').
 etiqueta(red_wifi,
          'Problema del adaptador o de la configuración WiFi').
 
@@ -273,5 +379,17 @@ recomendacion(disco_defectuoso,
               'Haga una copia de seguridad inmediata y reemplace el disco; considere un SSD.').
 recomendacion(so_corrupto,
               'Repare el arranque de Windows o reinstale el sistema operativo.').
+recomendacion(malware,
+              'Ejecute un análisis antimalware y revise los programas de inicio.').
+recomendacion(ram_insuficiente,
+              'Amplíe la memoria RAM; para uso actual se recomiendan 16 GB o más.').
+recomendacion(disco_mecanico_lento,
+              'Migre el sistema a un SSD.').
+recomendacion(driver_red,
+              'Reinstale o actualice el driver del adaptador de red.').
+recomendacion(usb_controlador,
+              'Reinstale los controladores USB y revise el administrador de dispositivos.').
+recomendacion(ventilador_defectuoso,
+              'Reemplace el ventilador y verifique que gire correctamente.').
 recomendacion(red_wifi,
               'Revise la configuración inalámbrica, la señal y el adaptador WiFi.').
