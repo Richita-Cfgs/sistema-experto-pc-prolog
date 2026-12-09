@@ -62,13 +62,31 @@ pregunta(monitor_no_funciona_otro_equipo,
 pregunta(cable_video_danado,
          '¿El cable de video está flojo o dañado?').
 
-% Estabilidad térmica
+% Estabilidad térmica y eléctrica
 pregunta(temperatura_alta,
          '¿La temperatura del CPU supera los 80 °C?').
 pregunta(limpieza_termica_ok,
          '¿Al limpiar y cambiar la pasta térmica, el equipo se estabiliza?').
 pregunta(ventilador_obstruido,
          '¿El ventilador del CPU está lleno de polvo o no gira bien?').
+pregunta(reinicio_bajo_carga,
+         '¿Se reinicia al jugar o ejecutar programas exigentes?').
+pregunta(fuente_generica_baja,
+         '¿La fuente es genérica o de baja potencia para los componentes?').
+
+% Arranque y almacenamiento
+pregunta(no_arranca_so,
+         '¿La PC enciende pero no carga el sistema operativo?').
+pregunta(pantalla_azul,
+         '¿Aparece pantalla azul (BSOD) o errores de Windows?').
+pregunta(ruido_disco,
+         '¿El disco hace clics o ruidos metálicos?').
+pregunta(smart_errores,
+         '¿La herramienta SMART del disco reporta errores?').
+pregunta(disco_detectado_bios,
+         '¿La BIOS detecta el disco?').
+pregunta(reparacion_inicio_falla,
+         '¿La reparación de inicio de Windows falla o no termina?').
 
 % Red
 pregunta(otros_dispositivos_red_ok,
@@ -83,6 +101,8 @@ pregunta(cable_ethernet_ok,
 sintoma(pc_no_enciende) :- preguntar(pc_no_enciende).
 sintoma(enciende_sin_video) :- preguntar(enciende_sin_video).
 sintoma(se_reinicia_solo) :- preguntar(se_reinicia_solo).
+sintoma(no_arranca_so) :- preguntar(no_arranca_so).
+sintoma(pantalla_azul) :- preguntar(pantalla_azul).
 sintoma(sin_red) :- preguntar(sin_red).
 
 %% ---------------------------------------------------------------------
@@ -107,6 +127,13 @@ prueba(cable_video_danado) :- preguntar(cable_video_danado).
 prueba(temperatura_alta) :- preguntar(temperatura_alta).
 prueba(limpieza_termica_ok) :- preguntar(limpieza_termica_ok).
 prueba(ventilador_obstruido) :- preguntar(ventilador_obstruido).
+prueba(reinicio_bajo_carga) :- preguntar(reinicio_bajo_carga).
+prueba(fuente_generica_baja) :- preguntar(fuente_generica_baja).
+
+prueba(ruido_disco) :- preguntar(ruido_disco).
+prueba(smart_errores) :- preguntar(smart_errores).
+prueba(disco_detectado_bios) :- preguntar(disco_detectado_bios).
+prueba(reparacion_inicio_falla) :- preguntar(reparacion_inicio_falla).
 
 prueba(otros_dispositivos_red_ok) :- preguntar(otros_dispositivos_red_ok).
 prueba(cable_ethernet_ok) :- preguntar(cable_ethernet_ok).
@@ -157,7 +184,7 @@ diagnostico(monitor_o_cable_video) :-
     sintoma(enciende_sin_video),
     prueba(cable_video_danado).
 
-% --- Estabilidad térmica ---------------------------------------------
+% --- Estabilidad térmica y eléctrica ---------------------------------
 
 diagnostico(sobrecalentamiento) :-
     sintoma(se_reinicia_solo),
@@ -167,6 +194,26 @@ diagnostico(sobrecalentamiento) :-
     sintoma(se_reinicia_solo),
     prueba(ventilador_obstruido),
     prueba(limpieza_termica_ok).
+
+diagnostico(fuente_insuficiente) :-
+    sintoma(se_reinicia_solo),
+    prueba(reinicio_bajo_carga),
+    prueba(fuente_generica_baja).
+
+% --- Arranque y almacenamiento ---------------------------------------
+
+diagnostico(disco_defectuoso) :-
+    sintoma(no_arranca_so),
+    prueba(ruido_disco),
+    prueba(smart_errores).
+diagnostico(disco_defectuoso) :-
+    sintoma(pantalla_azul),
+    prueba(smart_errores).
+
+diagnostico(so_corrupto) :-
+    sintoma(no_arranca_so),
+    prueba(disco_detectado_bios),
+    prueba(reparacion_inicio_falla).
 
 % --- Red -------------------------------------------------------------
 
@@ -193,6 +240,12 @@ etiqueta(ram_defectuosa,
          'Memoria RAM defectuosa o mal asentada').
 etiqueta(sobrecalentamiento,
          'Sobrecalentamiento del CPU').
+etiqueta(fuente_insuficiente,
+         'Fuente de alimentación insuficiente').
+etiqueta(disco_defectuoso,
+         'Disco duro o SSD defectuoso').
+etiqueta(so_corrupto,
+         'Sistema operativo corrupto o mal configurado').
 etiqueta(red_wifi,
          'Problema del adaptador o de la configuración WiFi').
 
@@ -214,5 +267,11 @@ recomendacion(ram_defectuosa,
               'Limpie los contactos, pruebe módulo por módulo y reemplace el defectuoso.').
 recomendacion(sobrecalentamiento,
               'Limpie ventiladores y disipadores, cambie la pasta térmica y mejore el flujo de aire.').
+recomendacion(fuente_insuficiente,
+              'Use una fuente de mayor potencia y calidad; evite fuentes genéricas.').
+recomendacion(disco_defectuoso,
+              'Haga una copia de seguridad inmediata y reemplace el disco; considere un SSD.').
+recomendacion(so_corrupto,
+              'Repare el arranque de Windows o reinstale el sistema operativo.').
 recomendacion(red_wifi,
               'Revise la configuración inalámbrica, la señal y el adaptador WiFi.').

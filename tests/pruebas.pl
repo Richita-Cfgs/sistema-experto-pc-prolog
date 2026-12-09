@@ -360,6 +360,37 @@ test(diagnostico_cable_video, [setup(reiniciar), cleanup(reiniciar)]) :-
     once(metaV(diagnostico(Falla))),
     Falla == monitor_o_cable_video.
 
+test(diagnostico_fuente_insuficiente, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(se_reinicia_solo, si),
+    fijar_respuesta(reinicio_bajo_carga, si),
+    fijar_respuesta(fuente_generica_baja, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == fuente_insuficiente.
+
+test(diagnostico_disco, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(no_arranca_so, si),
+    fijar_respuesta(ruido_disco, si),
+    fijar_respuesta(smart_errores, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == disco_defectuoso.
+
+test(diagnostico_disco_pantalla_azul, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(pantalla_azul, si),
+    fijar_respuesta(smart_errores, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == disco_defectuoso.
+
+test(diagnostico_so_corrupto, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(no_arranca_so, si),
+    fijar_respuesta(disco_detectado_bios, si),
+    fijar_respuesta(reparacion_inicio_falla, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == so_corrupto.
+
 test(sin_diagnostico, [setup(reiniciar), cleanup(reiniciar), fail]) :-
     responder_todo(no),
     metaV(diagnostico(_)).
