@@ -212,7 +212,7 @@ test(contexto_de_pregunta, [setup(reiniciar), cleanup(reiniciar)]) :-
     once(metaV(diagnostico(_), [], _Arbol)),
     pregunta_hecha(pc_no_enciende, si, Contexto),
     Contexto = [marco(_, _, _, _) | _],
-    member(marco(diagnostico(fuente_defectuosa), _, 1, 3), Contexto).
+    member(marco(diagnostico(_), _, 1, 3), Contexto).
 
 test(pregunta_cacheada_un_solo_registro,
      [setup(reiniciar), cleanup(reiniciar)]) :-
@@ -322,6 +322,43 @@ test(diagnostico_red_wifi, [setup(reiniciar), cleanup(reiniciar)]) :-
     fijar_respuesta(cable_ethernet_ok, si),
     once(metaV(diagnostico(Falla))),
     Falla == red_wifi.
+
+test(diagnostico_cable_alimentacion, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(pc_no_enciende, si),
+    fijar_respuesta(cable_alimentacion_danado, si),
+    fijar_respuesta(otro_toma_cable_ok, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == cable_alimentacion_defectuoso.
+
+test(diagnostico_boton_encendido, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(pc_no_enciende, si),
+    fijar_respuesta(led_placa_encendido, si),
+    fijar_respuesta(puente_pines_enciende, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == boton_encendido_defectuoso.
+
+test(diagnostico_gpu, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(enciende_sin_video, si),
+    fijar_respuesta(video_onboard_ok, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == gpu_defectuosa.
+
+test(diagnostico_monitor, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(enciende_sin_video, si),
+    fijar_respuesta(monitor_no_funciona_otro_equipo, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == monitor_o_cable_video.
+
+test(diagnostico_cable_video, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(enciende_sin_video, si),
+    fijar_respuesta(cable_video_danado, si),
+    once(metaV(diagnostico(Falla))),
+    Falla == monitor_o_cable_video.
 
 test(sin_diagnostico, [setup(reiniciar), cleanup(reiniciar), fail]) :-
     responder_todo(no),
@@ -454,7 +491,7 @@ test(preguntas_hechas_lista, [setup(consultar_fuente(_)), cleanup(reiniciar)]) :
     contiene(Texto,
              "1. ¿La PC no enciende al presionar el botón de encendido?"),
     contiene(Texto,
-             "3. ¿Al probar con otra fuente, la PC enciende?").
+             "4. ¿Al probar con otra fuente, la PC enciende?").
 
 test(preguntas_hechas_sin_preguntas, [setup(reiniciar), cleanup(reiniciar)]) :-
     with_output_to(string(Texto), preguntas_hechas),
@@ -469,7 +506,7 @@ test(contexto_de_la_ultima_condicion,
 %% --- Comandos durante las preguntas -----------------------------------
 
 test(comando_porque_durante_la_consulta,
-     [setup(preparar_entrada("si\nporque\nsi\nsi\n")),
+     [setup(preparar_entrada("si\nno\nporque\nsi\nsi\n")),
       cleanup(restaurar_entrada)]) :-
     with_output_to(string(Texto), once(metaV(diagnostico(Falla), [], _))),
     Falla == fuente_defectuosa,
@@ -495,12 +532,12 @@ test(comando_acepta_variantes,
 test(iniciar_concluye_diagnostico,
      [setup(preparar_entrada("si\nsi\nsi\n")), cleanup(restaurar_entrada)]) :-
     with_output_to(string(Texto), iniciar),
-    ultimo_diagnostico(fuente_defectuosa),
+    ultimo_diagnostico(cable_alimentacion_defectuoso),
     ultima_explicacion(_),
     contiene(Texto, "DiagnoPC: sistema experto de diagnóstico de PC"),
     contiene(Texto, "DIAGNÓSTICO PROBABLE"),
-    contiene(Texto, "Fuente de alimentación defectuosa"),
-    contiene(Texto, "Reemplace la fuente por una certificada 80 Plus").
+    contiene(Texto, "Cable o toma de alimentación defectuosa"),
+    contiene(Texto, "Revise y reemplace el cable o la toma de alimentación").
 
 test(iniciar_sin_diagnostico_con_no_se,
      [setup(preparar_entrada("no_se\nno\nno\nno\n")),
