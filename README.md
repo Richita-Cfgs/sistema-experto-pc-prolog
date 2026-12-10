@@ -23,8 +23,7 @@ extendido para construir un árbol de prueba y un contexto de explicación.
 - [x] Interfaz de consola.
 - [x] Base de conocimiento completa (17 diagnósticos).
 - [x] Cobertura de pruebas e invariantes.
-- [ ] Documentación de diseño y uso.
-- [ ] Informe final.
+- [x] Documentación de diseño y uso.
 
 ## Requisitos
 
