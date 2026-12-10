@@ -268,4 +268,31 @@ test(preguntas_sin_duplicados, [setup(reiniciar), cleanup(reiniciar)]) :-
     length(Preguntas, Total),
     length(Unicas, Total).
 
+%% --- Invariantes de la base -------------------------------------------
+
+test(sin_preguntas_huerfanas) :-
+    forall(pregunta(Id, _),
+           (   clause(sintoma(_), CuerpoSintoma),
+               sub_term(preguntar(Id), CuerpoSintoma)
+           ;   clause(prueba(_), CuerpoPrueba),
+               sub_term(preguntar(Id), CuerpoPrueba)
+           )).
+
+test(diagnostico_determinista, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(pc_no_enciende, si),
+    fijar_respuesta(led_placa_apagado, si),
+    fijar_respuesta(fuente_sustituta_ok, si),
+    findall(Falla, metaV(diagnostico(Falla)), Fallas),
+    Fallas == [fuente_defectuosa].
+
+test(arbol_sin_ramas_fallidas, [setup(reiniciar), cleanup(reiniciar)]) :-
+    responder_todo(no),
+    fijar_respuesta(pc_no_enciende, si),
+    fijar_respuesta(led_placa_apagado, si),
+    fijar_respuesta(fuente_sustituta_ok, si),
+    once(metaV(diagnostico(_), [], Arbol)),
+    \+ sub_term(respuesta(cable_alimentacion_danado, _), Arbol),
+    \+ sub_term(respuesta(otro_toma_cable_ok, _), Arbol).
+
 :- end_tests(base).

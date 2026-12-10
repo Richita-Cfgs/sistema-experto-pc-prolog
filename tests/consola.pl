@@ -74,4 +74,16 @@ test(demo_muestra_el_diagnostico, [setup(reiniciar), cleanup(reiniciar)]) :-
     contiene(Texto, "Fuente de alimentación defectuosa"),
     contiene(Texto, "CÓMO LLEGUÉ A LA CONCLUSIÓN").
 
+%% --- Invariantes de sesión --------------------------------------------
+
+test(dos_consultas_consecutivas,
+     [setup(preparar_entrada("si\nsi\nsi\nno_se\nno\nno\nno\n")),
+      cleanup(restaurar_entrada)]) :-
+    with_output_to(string(Texto1), iniciar),
+    ultimo_diagnostico(cable_alimentacion_defectuoso),
+    contiene(Texto1, "Cable o toma de alimentación defectuosa"),
+    with_output_to(string(Texto2), iniciar),
+    \+ ultimo_diagnostico(_),
+    contiene(Texto2, "NO SE PUDO DETERMINAR UN DIAGNÓSTICO").
+
 :- end_tests(consola).
